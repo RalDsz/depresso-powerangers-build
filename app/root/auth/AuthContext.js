@@ -7,7 +7,7 @@ export const AuthContext = createContext(); //
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const backend = 'http://localhost:5000/api'; // 
+  const backend = 'https://sukoonbackend-production.up.railway.app/api'; // 
 
   useEffect(() => {
     const loadUser = async () => {
@@ -20,7 +20,7 @@ export const AuthProvider = ({ children }) => {
           setUser(res.data.user);
 
           
-          router.replace('screens/HomeScreen');
+          // router.replace('screens/HomeScreen');
         } catch (err) {
           await AsyncStorage.removeItem('token');
         }
@@ -35,8 +35,8 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem('token', res.data.token);
     setUser(res.data.user);
 
-    // navvi
-    router.replace('screens/HomeScreen');
+    // nav after login
+    router.replace('home/HomeScreen');
   };
 
   const register = async (name, email, password, role) => {
@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }) => {
     setUser(res.data.user);
 
     // navigate after register
-    router.replace('/HomeScreen');
+    router.replace('home/HomeScreen');
   };
 
   const logout = async () => {

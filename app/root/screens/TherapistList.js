@@ -5,7 +5,7 @@ import axios from 'axios';
 
 export default function TherapistList({ onSelect }) {
   const [therapists, setTherapists] = useState([]);
-  const backend = 'http://localhost:5000/api'; // replace with your backend IP
+  const backend = 'https://sukoonbackend-production.up.railway.app/api'; // replace with your backend IP
 
   useEffect(() => {
     fetchTherapists();
@@ -13,7 +13,7 @@ export default function TherapistList({ onSelect }) {
 
   const fetchTherapists = async () => {
     try {
-      const res = await axios.get(`${backend}/therapists`);
+      const res = await axios.get(`${backend}/therapist`);
       setTherapists(res.data);
     } catch (err) {
       console.log(err);
