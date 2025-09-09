@@ -10,6 +10,7 @@ import {
   Modal,
 } from "react-native";
 import { Card, Avatar, Button, IconButton } from "react-native-paper";
+import CalendarView from "../components/CalendarView";
 import axios from "axios";
 import { AuthContext } from "../auth/AuthContext";
 import { router } from "expo-router";
@@ -61,6 +62,17 @@ export default function HomeScreen() {
         >
           Create Appointment
         </Button>
+
+        {/* CALENDAR VIEW */}
+        <View style={styles.calendarWrapper}>
+          <CalendarView
+            appointments={appointments}
+            onDateSelect={(date) => {
+              console.log("Selected date:", date);
+            }}
+          />
+        </View>
+        <Text style={styles.sectionHeader}>All Your Scheduled Appointments</Text>
 
         {/* APPOINTMENTS LIST */}
         <ScrollView contentContainerStyle={styles.scroll}>
@@ -175,6 +187,15 @@ const styles = StyleSheet.create({
   headerContainer: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
   headerText: { fontSize: 28, fontWeight: "bold", color: "#FF6F61", marginLeft: 10 },
   createButton: { marginBottom: 20, backgroundColor: "#FF6F61" },
+  calendarWrapper: {
+    marginHorizontal: -15, // lets calendar go full width
+  },
+  sectionHeader: {
+    fontSize: 20,
+    fontWeight: "bold",
+    marginVertical: 15,
+    color: "#FF6F61",
+  },
   scroll: { paddingBottom: 50 },
   card: { marginBottom: 15, borderRadius: 12, backgroundColor: "#FFF", elevation: 3 },
   noApp: {

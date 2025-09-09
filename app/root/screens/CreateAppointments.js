@@ -1,16 +1,17 @@
 import React, { useEffect, useContext, useState } from "react";
-import { ScrollView, View, TouchableOpacity } from "react-native";
+import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
 import {
   Text,
   Button,
   Card,
   Title,
   Paragraph,
-  Avatar
+  Avatar,
 } from "react-native-paper";
 import { Calendar } from "react-native-calendars";
 import { TimePickerModal } from "react-native-paper-dates";
 import { AuthContext } from "../auth/AuthContext";
+import CalendarView from "../components/CalendarView";
 import axios from "axios";
 import { router } from "expo-router";
 
@@ -18,6 +19,7 @@ export default function BookAppointment() {
   const { user } = useContext(AuthContext);
 
   const [therapists, setTherapists] = useState([]);
+  const [existingAppointments, setExistingAppointments] = useState([]);
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [date, setDate] = useState("2025-09-09");
   const [startTime, setStartTime] = useState(null);
@@ -32,6 +34,7 @@ export default function BookAppointment() {
 
   useEffect(() => {
     fetchTherapists();
+    fetchExistingAppointments();
   }, []);
 
   const fetchTherapists = async () => {
@@ -40,6 +43,16 @@ export default function BookAppointment() {
       setTherapists(res.data || []);
     } catch (err) {
       console.log("⚠️ Failed to fetch therapists:", err.message);
+    }
+  };
+
+  const fetchExistingAppointments = async () => {
+    try {
+      if (!user?._id) return;
+      const res = await axios.get(`${backend}/appointments/child/${user._id}`);
+      setExistingAppointments(res.data || []);
+    } catch (err) {
+      console.log("⚠️ Failed to fetch appointments:", err.message);
     }
   };
 
@@ -60,6 +73,8 @@ export default function BookAppointment() {
 
     try {
       await axios.post(`${backend}/appointments`, payload);
+      // Refresh appointments in calendar
+      await fetchExistingAppointments();
       router.push("screens/HomeScreen?refresh=true");
     } catch (err) {
       console.log("❌ Booking failed:", err.message);
@@ -67,45 +82,45 @@ export default function BookAppointment() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, padding: 16, backgroundColor: "#f9fafb" }}>
+    <ScrollView style={styles.container}>
       {/* Title Card */}
-      <Card style={{ borderRadius: 20, marginBottom: 20, padding: 16 }}>
+      <Card style={styles.card}>
         <Title>Book Appointment</Title>
         <Paragraph>
           Choose a therapist, pick a time, and add notes before confirming.
         </Paragraph>
       </Card>
 
+      {/* Calendar View */}
+      <CalendarView
+        appointments={existingAppointments}
+        onDateSelect={setDate}
+        selectedDate={date}
+      />
+
       {/* Therapist Card */}
-      <Card style={{ borderRadius: 20, marginBottom: 20, padding: 16 }}>
+      <Card style={styles.card}>
         <Title>Select Therapist</Title>
-        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        <View style={styles.therapistContainer}>
           {therapists.map((t) => (
             <TouchableOpacity
               key={t._id}
               onPress={() => setSelectedTherapist(t)}
-              style={{
-                margin: 8,
-                borderRadius: 16,
-                borderWidth: selectedTherapist?._id === t._id ? 2 : 1,
-                borderColor: selectedTherapist?._id === t._id ? "#3b82f6" : "#ddd",
-                padding: 12,
-                alignItems: "center",
-                width: 100,
-              }}
+              style={[
+                styles.therapistButton,
+                selectedTherapist?._id === t._id && styles.therapistSelected,
+              ]}
             >
               <Avatar.Text size={40} label={t.name.charAt(0)} />
-              <Text style={{ marginTop: 6, fontSize: 14 }}>{t.name}</Text>
+              <Text style={styles.therapistName}>{t.name}</Text>
             </TouchableOpacity>
           ))}
         </View>
       </Card>
 
       {/* Date & Time Card */}
-      <Card style={{ borderRadius: 20, marginBottom: 20, padding: 16 }}>
+      <Card style={styles.card}>
         <Title>Schedule</Title>
-
-        {/* Calendar */}
         <Calendar
           onDayPress={(day) => setDate(day.dateString)}
           markedDates={{
@@ -117,37 +132,35 @@ export default function BookAppointment() {
             selectedDayTextColor: "#fff",
           }}
         />
-        <Text style={{ marginTop: 12, fontWeight: "600" }}>
-          Selected Date: {date}
-        </Text>
+        <Text style={styles.selectedDate}>Selected Date: {date}</Text>
 
-        {/* Time Pickers */}
-        <View style={{ flexDirection: "row", marginTop: 16 }}>
+        <View style={styles.timeRow}>
           <Button
             mode="outlined"
             onPress={() => setShowStartPicker(true)}
-            style={{ flex: 1, marginRight: 6 }}
+            style={styles.timeButton}
           >
             {startTime ? `Start: ${startTime}` : "Pick Start Time"}
           </Button>
           <Button
             mode="outlined"
             onPress={() => setShowEndPicker(true)}
-            style={{ flex: 1, marginLeft: 6 }}
+            style={styles.timeButton}
           >
             {endTime ? `End: ${endTime}` : "Pick End Time"}
           </Button>
         </View>
       </Card>
 
-      {/* Time Picker Modals */}
+      {/* Time Pickers */}
       <TimePickerModal
         visible={showStartPicker}
         onDismiss={() => setShowStartPicker(false)}
         onConfirm={({ hours, minutes }) => {
           setShowStartPicker(false);
           setStartTime(
-            `${hours % 12 || 12}:${minutes.toString().padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"
+            `${hours % 12 || 12}:${minutes.toString().padStart(2, "0")} ${
+              hours >= 12 ? "PM" : "AM"
             }`
           );
         }}
@@ -160,7 +173,8 @@ export default function BookAppointment() {
         onConfirm={({ hours, minutes }) => {
           setShowEndPicker(false);
           setEndTime(
-            `${hours % 12 || 12}:${minutes.toString().padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"
+            `${hours % 12 || 12}:${minutes.toString().padStart(2, "0")} ${
+              hours >= 12 ? "PM" : "AM"
             }`
           );
         }}
@@ -169,37 +183,24 @@ export default function BookAppointment() {
       />
 
       {/* Notes & Mode */}
-      <Card style={{ borderRadius: 20, marginBottom: 20, padding: 16 }}>
+      <Card style={styles.card}>
         <Title>Details</Title>
-        <Text style={{ marginBottom: 6 }}>Notes</Text>
-        <View
-          style={{
-            borderWidth: 1,
-            borderColor: "#ddd",
-            borderRadius: 12,
-            padding: 10,
-          }}
-        >
+        <Text style={styles.label}>Notes</Text>
+        <View style={styles.notesBox}>
           <Text>{notes}</Text>
         </View>
 
-        <View style={{ flexDirection: "row", marginTop: 12 }}>
+        <View style={styles.modeRow}>
           {["virtual", "in-person"].map((opt) => (
             <TouchableOpacity
               key={opt}
               onPress={() => setMode(opt)}
-              style={{
-                flex: 1,
-                marginHorizontal: 4,
-                padding: 12,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: mode === opt ? "#3b82f6" : "#ddd",
-                backgroundColor: mode === opt ? "#e0f2fe" : "#fff",
-                alignItems: "center",
-              }}
+              style={[
+                styles.modeButton,
+                mode === opt && styles.modeSelected,
+              ]}
             >
-              <Text style={{ fontWeight: "600" }}>
+              <Text style={styles.modeText}>
                 {opt === "virtual" ? "💻 Virtual" : "🏠 In-person"}
               </Text>
             </TouchableOpacity>
@@ -208,11 +209,11 @@ export default function BookAppointment() {
       </Card>
 
       {/* Submit Card */}
-      <Card style={{ borderRadius: 20, padding: 16, marginBottom: 40 }}>
+      <Card style={styles.card}>
         <Button
           mode="contained"
           onPress={handleBook}
-          style={{ borderRadius: 10, paddingVertical: 6 }}
+          style={styles.submitButton}
         >
           Confirm Appointment
         </Button>
@@ -220,3 +221,83 @@ export default function BookAppointment() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+    backgroundColor: "#f9fafb",
+  },
+  card: {
+    borderRadius: 20,
+    marginBottom: 20,
+    padding: 16,
+  },
+  therapistContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  therapistButton: {
+    margin: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    padding: 12,
+    alignItems: "center",
+    width: 100,
+  },
+  therapistSelected: {
+    borderWidth: 2,
+    borderColor: "#3b82f6",
+  },
+  therapistName: {
+    marginTop: 6,
+    fontSize: 14,
+  },
+  selectedDate: {
+    marginTop: 12,
+    fontWeight: "600",
+  },
+  timeRow: {
+    flexDirection: "row",
+    marginTop: 16,
+  },
+  timeButton: {
+    flex: 1,
+    marginHorizontal: 6,
+  },
+  label: {
+    marginBottom: 6,
+  },
+  notesBox: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 12,
+    padding: 10,
+  },
+  modeRow: {
+    flexDirection: "row",
+    marginTop: 12,
+  },
+  modeButton: {
+    flex: 1,
+    marginHorizontal: 4,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    backgroundColor: "#fff",
+    alignItems: "center",
+  },
+  modeSelected: {
+    borderColor: "#3b82f6",
+    backgroundColor: "#e0f2fe",
+  },
+  modeText: {
+    fontWeight: "600",
+  },
+  submitButton: {
+    borderRadius: 10,
+    paddingVertical: 6,
+  },
+});
