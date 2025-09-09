@@ -1,0 +1,139 @@
+import React, { useState, useEffect, useContext } from "react";
+import { View, Text, ScrollView, StyleSheet, Alert, TouchableOpacity, SafeAreaView, Modal } from "react-native";
+import { Card, Avatar, Button, IconButton } from "react-native-paper";
+import axios from "axios";
+import { AuthContext } from "../auth/AuthContext";
+import { router } from "expo-router";
+
+export default function HomeScreen() {
+  const { user, logout } = useContext(AuthContext);
+  const [appointments, setAppointments] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const backend = "http://localhost:5000/api";
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [user]);
+
+  const fetchAppointments = async () => {
+    try {
+      if (!user?._id) return;
+      const res = await axios.get(`${backend}/appointments/child/${user._id}`);
+      setAppointments(res.data);
+    } catch (err) {
+      console.log(err);
+      Alert.alert("Error", "Failed to fetch appointments");
+    }
+  };
+
+  const openMenu = () => setMenuOpen(true);
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        {/* HEADER */}
+        <View style={styles.headerContainer}>
+          <IconButton icon="menu" size={28} onPress={openMenu} style={{ margin: 0 }} />
+          <Text style={styles.headerText}>Hello, {user?.name}! 👋</Text>
+        </View>
+
+        {/* CREATE APPOINTMENT BUTTON */}
+        <Button
+          icon="plus"
+          mode="contained"
+          onPress={() => router.push("/CreateAppointments")}
+          style={styles.createButton}
+        >
+          Create Appointment
+        </Button>
+
+        {/* APPOINTMENTS LIST */}
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {appointments.length === 0 && (
+            <Text style={styles.noApp}>No appointments yet</Text>
+          )}
+          {appointments.map((app) => (
+            <Card key={app._id} style={styles.card}>
+              <Card.Title
+                title={app.therapistName}
+                subtitle={`${new Date(app.date).toLocaleDateString()} | ${app.startTime} - ${app.endTime}`}
+                left={(props) => <Avatar.Text {...props} label={app.therapistName[0]} />}
+              />
+              <Card.Content>
+                <Text>Topic: {app.notes || "N/A"}</Text>
+                <Text>Mode: {app.mode}</Text>
+              </Card.Content>
+              <Card.Actions>
+                <Button onPress={() => Alert.alert("Joining", `Joining ${app.therapistName}`)}>
+                  Join
+                </Button>
+              </Card.Actions>
+            </Card>
+          ))}
+        </ScrollView>
+
+        {/* HAMBURGER MENU */}
+        <Modal visible={menuOpen} animationType="slide" transparent>
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={closeMenu}
+          />
+          <View style={styles.menu}>
+            <Text style={styles.menuHeader}>Menu</Text>
+            <Button
+              icon="account-group"
+              mode="text"
+              onPress={() => {
+                closeMenu();
+                router.push("/therapists");
+              }}
+              style={styles.menuButton}
+            >
+              Therapists
+            </Button>
+            <Button
+              icon="calendar-check"
+              mode="text"
+              onPress={() => {
+                closeMenu();
+                Alert.alert("Appointments", "You are already on Home!");
+              }}
+              style={styles.menuButton}
+            >
+              My Appointments
+            </Button>
+            <Button
+              icon="logout"
+              mode="text"
+              onPress={() => {
+                closeMenu();
+                logout();
+              }}
+              style={styles.menuButton}
+            >
+              Logout
+            </Button>
+          </View>
+        </Modal>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#FDF6EC" },
+  container: { flex: 1, paddingHorizontal: 15, paddingTop: 20 },
+  headerContainer: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
+  headerText: { fontSize: 28, fontWeight: "bold", color: "#FF6F61", marginLeft: 10 },
+  createButton: { marginBottom: 20, backgroundColor: "#FF6F61" },
+  scroll: { paddingBottom: 50 },
+  card: { marginBottom: 15, borderRadius: 12, backgroundColor: "#FFF", elevation: 3 },
+  noApp: { textAlign: "center", marginTop: 50, color: "#FF6F61", fontWeight: "bold", fontSize: 18 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
+  menu: { position: "absolute", top: 0, left: 0, width: "70%", height: "100%", backgroundColor: "#FFF", padding: 20 },
+  menuHeader: { fontSize: 22, fontWeight: "bold", marginBottom: 20, color: "#FF6F61" },
+  menuButton: { justifyContent: "flex-start", marginBottom: 10 },
+});
