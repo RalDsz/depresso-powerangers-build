@@ -48,12 +48,12 @@ const CalendarView = ({ appointments = [], onDateSelect, selectedDate }) => {
   // Get appointment color based on therapist or mode
   const getAppointmentColor = (appointment, index) => {
     const colors = [
-      '#FF6F61', // Primary orange
-      '#4CAF50', // Green
-      '#2196F3', // Blue
-      '#9C27B0', // Purple
-      '#FF9800', // Orange
-      '#F44336', // Red
+      '#613AF5', // UX4G Primary
+      '#3C9718', // UX4G Success
+      '#00AAFF', // UX4G Info
+      '#6f42c1', // UX4G Purple
+      '#fd7e14', // UX4G Orange
+      '#B7131A', // UX4G Danger
     ];
     return colors[index % colors.length];
   };
@@ -176,33 +176,38 @@ const styles = StyleSheet.create({
   calendarCard: {
     width: CALENDAR_WIDTH,
     margin: 8,
-    borderRadius: 16,
-    padding: 12,
+    borderRadius: 6, // UX4G border-radius (0.375rem = 6px)
+    padding: 16, // UX4G card padding
     backgroundColor: '#fff',
-    elevation: 3,
+    elevation: 2,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
     alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: '#dee2e6', // UX4G border color
   },
   calendarHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 16, // UX4G spacing
     height: 32,
   },
   weekText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#FF6F61',
+    fontWeight: '600',
+    color: '#613AF5', // UX4G Primary
     textAlign: 'center',
     flex: 1,
+    fontFamily: 'Inter', // Inter font
+    lineHeight: 20,
+    letterSpacing: -0.2,
   },
   dayNamesRow: {
     flexDirection: 'row',
-    marginBottom: 6,
+    marginBottom: 8, // UX4G spacing
     height: 24,
   },
   dayNameCell: {
@@ -215,20 +220,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#666',
+    fontFamily: 'Inter', // Inter font
+    lineHeight: 16,
+    letterSpacing: 0,
   },
   weekGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 16, // UX4G spacing
   },
   dayCell: {
     width: CELL_WIDTH,
     height: CELL_WIDTH,
-    padding: 4,
+    padding: 8, // UX4G padding
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderColor: '#dee2e6', // UX4G border color
     backgroundColor: '#fff',
-    borderRadius: 8,
+    borderRadius: 4, // UX4G border-radius-sm (0.25rem = 4px)
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -249,18 +257,18 @@ const styles = StyleSheet.create({
   },
   todayCell: {
     backgroundColor: '#fff3e0',
-    borderColor: '#FF6F61',
+    borderColor: '#613AF5', // UX4G Primary
     borderWidth: 2,
-    shadowColor: '#FF6F61',
+    shadowColor: '#613AF5',
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
   appointmentDay: {
     backgroundColor: '#f8f9fa',
-    borderColor: '#FF6F61',
+    borderColor: '#613AF5', // UX4G Primary
     borderWidth: 1.5,
-    shadowColor: '#FF6F61',
+    shadowColor: '#613AF5',
     shadowOpacity: 0.2,
     shadowRadius: 3,
     elevation: 2,
@@ -270,17 +278,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
     marginBottom: 2,
+    fontFamily: 'Inter', // Inter font
+    lineHeight: 16,
+    letterSpacing: 0,
   },
   selectedDayText: {
     color: '#3b82f6',
     fontWeight: 'bold',
   },
   todayText: {
-    color: '#FF6F61',
+    color: '#613AF5', // UX4G Primary
     fontWeight: 'bold',
   },
   appointmentDayText: {
-    color: '#FF6F61',
+    color: '#613AF5', // UX4G Primary
     fontWeight: 'bold',
   },
   appointmentIndicators: {
@@ -300,7 +311,7 @@ const styles = StyleSheet.create({
   },
   moreDots: {
     fontSize: 7,
-    color: '#FF6F61',
+    color: '#613AF5', // UX4G Primary
     fontWeight: 'bold',
     marginLeft: 2,
   },
@@ -316,6 +327,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#666',
     fontWeight: '500',
+    fontFamily: 'Inter', // Inter font
+    lineHeight: 14,
+    letterSpacing: 0,
   },
 });
 

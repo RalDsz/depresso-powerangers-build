@@ -4,7 +4,8 @@ import axios from 'axios';
 import { router } from 'expo-router';
 
 export const AuthContext = createContext(); // 
-export const AuthProvider = ({ children }) => {
+
+const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const backend = 'https://sukoonbackend-production.up.railway.app/api'; // 
@@ -44,8 +45,8 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem('token', res.data.token);
     setUser(res.data.user);
 
-    // navigate after register
-    router.replace('home/HomeScreen');
+    // navigate to onboarding after register
+    router.push('/root/onboarding/OnboardingScreen_1');
   };
 
   const logout = async () => {
@@ -62,3 +63,6 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+
+export { AuthProvider };
+export default AuthProvider;

@@ -9,8 +9,10 @@ import {
   SafeAreaView,
   Modal,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Card, Avatar, Button, IconButton } from "react-native-paper";
 import CalendarView from "../components/CalendarView";
+import HamburgerMenu from "../components/HamburgerMenu";
 import axios from "axios";
 import { AuthContext } from "../auth/AuthContext";
 import { router } from "expo-router";
@@ -18,7 +20,6 @@ import { router } from "expo-router";
 export default function HomeScreen() {
   const { user, logout } = useContext(AuthContext);
   const [appointments, setAppointments] = useState([]);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState(null);
 
   const backend = "https://sukoonbackend-production.up.railway.app/api";
@@ -38,9 +39,6 @@ export default function HomeScreen() {
     }
   };
 
-  const openMenu = () => setMenuOpen(true);
-  const closeMenu = () => setMenuOpen(false);
-
   const openDetails = (app) => setSelectedApp(app);
   const closeDetails = () => setSelectedApp(null);
 
@@ -49,19 +47,51 @@ export default function HomeScreen() {
       <View style={styles.container}>
         {/* HEADER */}
         <View style={styles.headerContainer}>
-          <IconButton icon="menu" size={28} onPress={openMenu} style={{ margin: 0 }} />
+          <HamburgerMenu onLogout={logout} />
           <Text style={styles.headerText}>Hello, {user?.name}! 👋</Text>
         </View>
 
-        {/* CREATE APPOINTMENT BUTTON */}
-        <Button
-          icon="plus"
-          mode="contained"
-          onPress={() => router.push("/CreateAppointments")}
-          style={styles.createButton}
-        >
-          Create Appointment
-        </Button>
+        {/* BUTTON ROW */}
+        <View style={styles.buttonRow}>
+          <Button
+            icon="plus"
+            mode="contained"
+            onPress={() => router.push("/CreateAppointments")}
+            style={[styles.createButton, { flex: 1, marginRight: 8 }]}
+            labelStyle={styles.buttonText}
+          >
+            Create Appointment
+          </Button>
+          <Button
+            icon="chat"
+            mode="contained"
+            onPress={() => router.push("/root/screens/ChatScreen")}
+            style={[styles.createButton, { flex: 1, marginLeft: 8 }]}
+            labelStyle={styles.buttonText}
+          >
+            Chat with Therapist
+          </Button>
+        </View>{/* BUTTON ROW */}
+        <View style={styles.buttonRow}>
+          <Button
+            icon="plus"
+            mode="contained"
+            onPress={() => router.push("https://sih-sukoon-app-resources-page.vercel.app/")}
+            style={[styles.createButton, { flex: 1, marginRight: 8 }]}
+            labelStyle={styles.buttonText}
+          >
+            Resources
+          </Button>
+          <Button
+            icon="chat"
+            mode="contained"
+            onPress={() => router.push("https://sukoon-directory.vercel.app")}
+            style={[styles.createButton, { flex: 1, marginLeft: 8 }]}
+            labelStyle={styles.buttonText}
+          >
+            Directory
+          </Button>
+        </View>
 
         {/* CALENDAR VIEW */}
         <View style={styles.calendarWrapper}>
@@ -87,6 +117,8 @@ export default function HomeScreen() {
                   subtitle={`${new Date(app.date).toLocaleDateString()} | ${
                     app.startTime
                   } - ${app.endTime}`}
+                  titleStyle={styles.cardTitle}
+                  subtitleStyle={styles.cardSubtitle}
                   left={(props) => (
                     <Avatar.Text
                       {...props}
@@ -95,58 +127,14 @@ export default function HomeScreen() {
                   )}
                 />
                 <Card.Content>
-                  <Text numberOfLines={1}>Topic: {app.notes || "N/A"}</Text>
-                  <Text>Mode: {app.mode}</Text>
+                  <Text style={styles.cardContent} numberOfLines={1}>Topic: {app.notes || "N/A"}</Text>
+                  <Text style={styles.cardContent}>Mode: {app.mode}</Text>
                 </Card.Content>
               </Card>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
-        {/* HAMBURGER MENU */}
-        <Modal visible={menuOpen} animationType="slide" transparent>
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={closeMenu}
-          />
-          <View style={styles.menu}>
-            <Text style={styles.menuHeader}>Menu</Text>
-            <Button
-              icon="account-group"
-              mode="text"
-              onPress={() => {
-                closeMenu();
-                router.push("/therapists");
-              }}
-              style={styles.menuButton}
-            >
-              Therapists
-            </Button>
-            <Button
-              icon="calendar-check"
-              mode="text"
-              onPress={() => {
-                closeMenu();
-                Alert.alert("Appointments", "You are already on Home!");
-              }}
-              style={styles.menuButton}
-            >
-              My Appointments
-            </Button>
-            <Button
-              icon="logout"
-              mode="text"
-              onPress={() => {
-                closeMenu();
-                logout();
-              }}
-              style={styles.menuButton}
-            >
-              Logout
-            </Button>
-          </View>
-        </Modal>
 
         {/* APPOINTMENT DETAILS MODAL */}
         <Modal visible={!!selectedApp} animationType="slide" transparent>
@@ -183,40 +171,69 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#FDF6EC" },
-  container: { flex: 1, paddingHorizontal: 15, paddingTop: 20 },
-  headerContainer: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
-  headerText: { fontSize: 28, fontWeight: "bold", color: "#FF6F61", marginLeft: 10 },
-  createButton: { marginBottom: 20, backgroundColor: "#FF6F61" },
+  container: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
+  headerContainer: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
+  headerText: { 
+    fontSize: 24, 
+    fontWeight: "600",
+    color: "#613AF5",
+    marginLeft: 8,
+    fontFamily: "Inter",
+    lineHeight: 32,
+    letterSpacing: -0.5,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  createButton: { 
+    backgroundColor: "#613AF5",
+    borderRadius: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    elevation: 2,
+    shadowColor: "#613AF5",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
   calendarWrapper: {
-    marginHorizontal: -15, // lets calendar go full width
+    marginHorizontal: -15,
   },
   sectionHeader: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginVertical: 15,
-    color: "#FF6F61",
+    fontSize: 18,
+    fontWeight: "600",
+    marginVertical: 16,
+    color: "#613AF5",
+    fontFamily: "Inter",
+    lineHeight: 24,
+    letterSpacing: -0.3,
   },
   scroll: { paddingBottom: 50 },
-  card: { marginBottom: 15, borderRadius: 12, backgroundColor: "#FFF", elevation: 3 },
+  card: { 
+    marginBottom: 16,
+    borderRadius: 6,
+    backgroundColor: "#FFF", 
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    borderWidth: 1,
+    borderColor: "#dee2e6",
+  },
   noApp: {
     textAlign: "center",
     marginTop: 50,
-    color: "#FF6F61",
-    fontWeight: "bold",
-    fontSize: 18,
+    color: "#613AF5",
+    fontWeight: "500",
+    fontSize: 16,
+    fontFamily: "Inter",
+    lineHeight: 24,
+    letterSpacing: 0,
   },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
-  menu: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "70%",
-    height: "100%",
-    backgroundColor: "#FFF",
-    padding: 20,
-  },
-  menuHeader: { fontSize: 22, fontWeight: "bold", marginBottom: 20, color: "#FF6F61" },
-  menuButton: { justifyContent: "flex-start", marginBottom: 10 },
   detailsCard: {
     position: "absolute",
     bottom: 0,
@@ -228,9 +245,44 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
   },
   detailsHeader: {
-    fontSize: 20,
-    fontWeight: "bold",
+    fontSize: 18,
+    fontWeight: "600",
     marginBottom: 15,
-    color: "#FF6F61",
+    color: "#613AF5",
+    fontFamily: "Inter",
+    lineHeight: 24,
+    letterSpacing: -0.3,
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#212121",
+    fontFamily: "Inter",
+    lineHeight: 22,
+    letterSpacing: -0.2,
+  },
+  cardSubtitle: {
+    fontSize: 14,
+    fontWeight: "400",
+    color: "#666",
+    fontFamily: "Inter",
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
+  cardContent: {
+    fontSize: 14,
+    fontWeight: "400",
+    color: "#333",
+    fontFamily: "Inter",
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#fff",
+    fontFamily: "Inter",
+    lineHeight: 22,
+    letterSpacing: -0.2,
   },
 });
