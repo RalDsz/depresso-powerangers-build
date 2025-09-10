@@ -1,5 +1,5 @@
 import React, { useEffect, useContext, useState } from "react";
-import { ScrollView, View, TouchableOpacity, StyleSheet } from "react-native";
+import { ScrollView, View, TouchableOpacity, StyleSheet, TextInput, Modal, SafeAreaView } from "react-native";
 import {
   Text,
   Button,
@@ -11,21 +11,22 @@ import {
 import { Calendar } from "react-native-calendars";
 import { TimePickerModal } from "react-native-paper-dates";
 import { AuthContext } from "../auth/AuthContext";
-import CalendarView from "../components/CalendarView";
+import HamburgerMenu from "../components/HamburgerMenu";
 import axios from "axios";
 import { router } from "expo-router";
 
 export default function BookAppointment() {
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
 
   const [therapists, setTherapists] = useState([]);
-  const [existingAppointments, setExistingAppointments] = useState([]);
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [date, setDate] = useState("2025-09-09");
   const [startTime, setStartTime] = useState(null);
   const [endTime, setEndTime] = useState(null);
   const [notes, setNotes] = useState("Feeling stressed about school");
   const [mode, setMode] = useState("virtual");
+
+  const [successVisible, setSuccessVisible] = useState(false);
 
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
@@ -34,7 +35,6 @@ export default function BookAppointment() {
 
   useEffect(() => {
     fetchTherapists();
-    fetchExistingAppointments();
   }, []);
 
   const fetchTherapists = async () => {
@@ -46,15 +46,6 @@ export default function BookAppointment() {
     }
   };
 
-  const fetchExistingAppointments = async () => {
-    try {
-      if (!user?._id) return;
-      const res = await axios.get(`${backend}/appointments/child/${user._id}`);
-      setExistingAppointments(res.data || []);
-    } catch (err) {
-      console.log("⚠️ Failed to fetch appointments:", err.message);
-    }
-  };
 
   const handleBook = async () => {
     if (!user?._id || !selectedTherapist || !date || !startTime || !endTime) {
@@ -73,30 +64,28 @@ export default function BookAppointment() {
 
     try {
       await axios.post(`${backend}/appointments`, payload);
-      // Refresh appointments in calendar
-      await fetchExistingAppointments();
-      router.push("screens/HomeScreen?refresh=true");
+      setSuccessVisible(true);
     } catch (err) {
       console.log("❌ Booking failed:", err.message);
     }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Title Card */}
-      <Card style={styles.card}>
-        <Title>Book Appointment</Title>
-        <Paragraph>
-          Choose a therapist, pick a time, and add notes before confirming.
-        </Paragraph>
-      </Card>
-
-      {/* Calendar View */}
-      <CalendarView
-        appointments={existingAppointments}
-        onDateSelect={setDate}
-        selectedDate={date}
-      />
+    <SafeAreaView style={styles.safeArea}>
+      {/* Header with Hamburger Menu */}
+      <View style={styles.headerContainer}>
+        <HamburgerMenu onLogout={logout} />
+        <Text style={styles.headerText}>Book Appointment</Text>
+      </View>
+      
+      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+        {/* Title Card */}
+        <Card style={styles.card}>
+          <Title>Book Appointment</Title>
+          <Paragraph>
+            Choose a therapist, pick a time, and add notes before confirming.
+          </Paragraph>
+        </Card>
 
       {/* Therapist Card */}
       <Card style={styles.card}>
@@ -119,17 +108,20 @@ export default function BookAppointment() {
       </Card>
 
       {/* Date & Time Card */}
-      <Card style={styles.card}>
-        <Title>Schedule</Title>
+      <Card style={[styles.card, styles.scheduleCard]}>
+        <Title style={styles.scheduleTitle}>Schedule</Title>
         <Calendar
           onDayPress={(day) => setDate(day.dateString)}
           markedDates={{
-            [date]: { selected: true, selectedColor: "#3b82f6" },
+            [date]: { selected: true, selectedColor: "#613AF5" },
           }}
           theme={{
-            todayTextColor: "#3b82f6",
-            selectedDayBackgroundColor: "#3b82f6",
+            todayTextColor: "#613AF5",
+            selectedDayBackgroundColor: "#613AF5",
             selectedDayTextColor: "#fff",
+            textDayFontFamily: "Inter",
+            textMonthFontFamily: "Inter",
+            textDayHeaderFontFamily: "Inter",
           }}
         />
         <Text style={styles.selectedDate}>Selected Date: {date}</Text>
@@ -139,6 +131,7 @@ export default function BookAppointment() {
             mode="outlined"
             onPress={() => setShowStartPicker(true)}
             style={styles.timeButton}
+            textColor="#613AF5"
           >
             {startTime ? `Start: ${startTime}` : "Pick Start Time"}
           </Button>
@@ -146,6 +139,7 @@ export default function BookAppointment() {
             mode="outlined"
             onPress={() => setShowEndPicker(true)}
             style={styles.timeButton}
+            textColor="#613AF5"
           >
             {endTime ? `End: ${endTime}` : "Pick End Time"}
           </Button>
@@ -186,9 +180,16 @@ export default function BookAppointment() {
       <Card style={styles.card}>
         <Title>Details</Title>
         <Text style={styles.label}>Notes</Text>
-        <View style={styles.notesBox}>
-          <Text>{notes}</Text>
-        </View>
+        <TextInput
+          style={styles.notesInput}
+          placeholder="Add any notes for your therapist"
+          placeholderTextColor="#666"
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          numberOfLines={4}
+          textAlignVertical="top"
+        />
 
         <View style={styles.modeRow}>
           {["virtual", "in-person"].map((opt) => (
@@ -218,20 +219,82 @@ export default function BookAppointment() {
           Confirm Appointment
         </Button>
       </Card>
-    </ScrollView>
+
+      {/* Success Popup */}
+      <Modal visible={successVisible} animationType="fade" transparent>
+        <View style={styles.modalOverlay} />
+        <View style={styles.successCardWrapper}>
+          <Card style={styles.successCard}>
+            <View style={styles.successHeaderRow}>
+              <Avatar.Icon size={36} icon="check-circle" color="#fff" style={styles.successIcon} />
+              <Title style={styles.successTitle}>Meeting scheduled successfully</Title>
+            </View>
+            <Paragraph style={styles.successSubtitle}>
+              You can view it in your appointments calendar on the Home screen.
+            </Paragraph>
+            <Button
+              mode="contained"
+              onPress={() => {
+                setSuccessVisible(false);
+                router.push("/home/HomeScreen?refresh=true");
+              }}
+              style={styles.successAction}
+            >
+              Go to Home
+            </Button>
+            <Button mode="text" onPress={() => setSuccessVisible(false)}>
+              Dismiss
+            </Button>
+          </Card>
+        </View>
+      </Modal>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#FDF6EC", // UX4G Background
+  },
+  headerContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    backgroundColor: "#FDF6EC",
+  },
+  headerText: {
+    fontSize: 24,
+    fontWeight: "600",
+    color: "#613AF5", // UX4G Primary
+    marginLeft: 8,
+    fontFamily: "Inter",
+    lineHeight: 32,
+    letterSpacing: -0.5,
+  },
   container: {
     flex: 1,
-    padding: 16,
-    backgroundColor: "#f9fafb",
+    backgroundColor: "#FDF6EC",
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 20,
   },
   card: {
-    borderRadius: 20,
-    marginBottom: 20,
+    borderRadius: 6, // UX4G border-radius
+    marginBottom: 16, // UX4G spacing
     padding: 16,
+    backgroundColor: "#fff",
+    elevation: 2,
+    shadowColor: "#613AF5",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: "#dee2e6", // UX4G border color
   },
   therapistContainer: {
     flexDirection: "row",
@@ -254,9 +317,17 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 14,
   },
+  scheduleCard: {
+    backgroundColor: "#f3e8ff", // lilac background
+  },
+  scheduleTitle: {
+    color: "#613AF5",
+    fontWeight: "700",
+  },
   selectedDate: {
     marginTop: 12,
     fontWeight: "600",
+    color: "#212121",
   },
   timeRow: {
     flexDirection: "row",
@@ -265,15 +336,21 @@ const styles = StyleSheet.create({
   timeButton: {
     flex: 1,
     marginHorizontal: 6,
+    borderColor: "#613AF5",
   },
   label: {
     marginBottom: 6,
   },
-  notesBox: {
+  notesInput: {
     borderWidth: 1,
     borderColor: "#ddd",
     borderRadius: 12,
-    padding: 10,
+    padding: 12,
+    minHeight: 100,
+    backgroundColor: "#fff",
+    fontSize: 16,
+    fontFamily: "Inter",
+    color: "#212121",
   },
   modeRow: {
     flexDirection: "row",
@@ -290,7 +367,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   modeSelected: {
-    borderColor: "#3b82f6",
+    borderColor: "#613AF5",
     backgroundColor: "#e0f2fe",
   },
   modeText: {
@@ -299,5 +376,53 @@ const styles = StyleSheet.create({
   submitButton: {
     borderRadius: 10,
     paddingVertical: 6,
+    backgroundColor: "#613AF5",
+  },
+  modalOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  successCardWrapper: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  successCard: {
+    width: "100%",
+    borderRadius: 16,
+    padding: 16,
+    backgroundColor: "#fff",
+    elevation: 4,
+  },
+  successHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  successIcon: {
+    backgroundColor: "#613AF5",
+    marginRight: 8,
+  },
+  successTitle: {
+    fontFamily: "Inter",
+    color: "#212121",
+  },
+  successSubtitle: {
+    marginBottom: 12,
+    color: "#5E5E5E",
+    fontFamily: "Inter",
+  },
+  successAction: {
+    marginBottom: 6,
+    backgroundColor: "#613AF5",
   },
 });

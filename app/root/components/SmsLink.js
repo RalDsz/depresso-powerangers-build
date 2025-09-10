@@ -15,3 +15,8 @@ export const sendSmsFallback = (therapistPhone, message) => {
     console.log("⚠️ Failed to open SMS app:", err)
   );
 };
+
+// Default export for routing
+export default function SmsLink() {
+  return null; // This is a utility component
+}

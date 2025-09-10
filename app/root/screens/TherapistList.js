@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { ScrollView, StyleSheet, Alert, View, SafeAreaView } from 'react-native';
-import { Card, Avatar, Text, Chip, Button } from 'react-native-paper';
+import { Card, Text, Chip, Button } from 'react-native-paper';
+import HamburgerMenu from '../components/HamburgerMenu';
+import { AuthContext } from '../auth/AuthContext';
 import axios from 'axios';
 
 export default function TherapistList({ onSelect }) {
+  const { logout } = useContext(AuthContext);
   const [therapists, setTherapists] = useState([]);
   const backend = 'https://sukoonbackend-production.up.railway.app/api'; // replace with your backend IP
 
@@ -24,6 +27,7 @@ export default function TherapistList({ onSelect }) {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
+        <HamburgerMenu onLogout={logout} />
         <Text style={styles.headerText}>Therapists With Us</Text>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -74,6 +78,8 @@ const styles = StyleSheet.create({
   header: { 
     backgroundColor: '#FF4C4C', 
     paddingVertical: 20, 
+    paddingHorizontal: 16,
+    flexDirection: 'row',
     alignItems: 'center', 
     marginBottom: 10,
     elevation: 4,
@@ -81,7 +87,10 @@ const styles = StyleSheet.create({
   headerText: { 
     color: '#FFF', 
     fontSize: 26, 
-    fontWeight: 'bold' 
+    fontWeight: 'bold',
+    flex: 1,
+    textAlign: 'center',
+    marginRight: 40, // Account for hamburger menu width
   },
   scroll: { paddingHorizontal: 15, paddingBottom: 50 },
   card: { 
